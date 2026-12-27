@@ -90,25 +90,63 @@ struct MotionDemo: View {
 }
 
 /// The dot reports overall health. The arcs show only the Wi-Fi radio reading.
+/// Pressing the mark explains the arcs, which often differ from the macOS icon.
 struct SignalMark: View {
   let motion: IndicatorMotion
   let level: Int
   let glow: Bool
-  let help: String
+  let reading: String
+  @State private var info = false
   @Environment(\.accessibilityReduceMotion) private var reduced
   var body: some View {
-    ZStack {
-      LiveMark(motion: motion).frame(width: 81, height: 81).offset(y: 28)
-      SignalArcs(level: Double(level), glow: glow)
+    Button {
+      info.toggle()
+    } label: {
+      ZStack {
+        LiveMark(motion: motion).frame(width: 81, height: 81).offset(y: 28)
+        SignalArcs(level: Double(level), glow: glow)
+      }
+      .frame(width: 130, height: 138)
+      .animation(reduced ? nil : .easeOut(duration: 0.18), value: level)
+      .overlay(alignment: .bottomTrailing) {
+        Image(systemName: "info.circle").font(.system(size: 14)).foregroundStyle(Color.radio)
+      }
+      .contentShape(Rectangle())
     }
-    .frame(width: 130, height: 138)
-    .animation(reduced ? nil : .easeOut(duration: 0.18), value: level)
-    .accessibilityElement(children: .ignore)
+    .buttonStyle(.plain)
+    .help("신호 칸 기준 보기")
+    .popover(isPresented: $info) { SignalDetails(reading: reading) }
     .accessibilityLabel("무선 신호")
-    .accessibilityValue(level == 0 ? "미확인" : "3칸 중 \(level)칸")
-    // The canvas ignores the pointer, so the whole mark answers to it.
-    .contentShape(Rectangle())
-    .help(help)
+    .accessibilityValue(reading)
+    .accessibilityHint("신호 칸 기준 보기")
+  }
+}
+
+struct SignalDetails: View {
+  let reading: String
+
+  private func row(_ arcs: Int, _ range: String) -> some View {
+    HStack {
+      Text("\(arcs)칸").foregroundStyle(.secondary)
+      Spacer()
+      Text(range).monospacedDigit().fontWeight(.medium)
+    }.accessibilityElement(children: .combine)
+  }
+  var body: some View {
+    let three = "−\(abs(Monitor.threeArcs)) dBm"
+    let two = "−\(abs(Monitor.twoArcs)) dBm"
+    VStack(alignment: .leading, spacing: 8) {
+      Text("신호 세기").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+      Text(reading).font(.headline).monospacedDigit()
+      Text("맥의 Wi-Fi 아이콘과 칸 기준이 달라요. 맥에서 꽉 차 보여도 여기서는 비어 있을 수 있어요.")
+      Divider().padding(.vertical, 8)
+      row(3, three + " 이상")
+      row(2, two + " 이상 " + three + " 미만")
+      row(1, two + " 미만")
+      Text("0에 가까울수록 신호가 강해요.").font(.callout).foregroundStyle(.secondary)
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(width: 288, alignment: .leading).padding(16)
   }
 }
 

@@ -125,16 +125,18 @@ public struct Incident: Codable {
 }
 
 extension Monitor {
+  /// The weakest readings, in dBm, that still show three and two arcs.
+  public static let threeArcs = -60
+  public static let twoArcs = -70
+
   /// Display-only scale for the latest scheduled reading, independent of latency.
   public var signalArcs: Int {
     guard let dbm = recent.last?.dbm else { return 0 }
-    if dbm < -70 { return 1 }
-    return dbm >= -60 ? 3 : 2
+    return dbm >= Self.threeArcs ? 3 : dbm >= Self.twoArcs ? 2 : 1
   }
 
-  /// macOS does not publish its bar thresholds, so the two icons can differ.
-  public var signalHelp: String {
-    guard let dbm = recent.last?.dbm else { return "무선 신호 미확인" }
-    return "무선 신호 −\(abs(dbm)) dBm · 3칸 중 \(signalArcs)칸\n맥의 Wi-Fi 아이콘과 칸 기준이 달라 다르게 보일 수 있어요."
+  public var signalReading: String {
+    guard let dbm = recent.last?.dbm else { return "지금은 신호를 확인할 수 없어요." }
+    return "지금 −\(abs(dbm)) dBm · 3칸 중 \(signalArcs)칸"
   }
 }
