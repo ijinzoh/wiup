@@ -131,4 +131,10 @@ extension Monitor {
     if dbm < -70 { return 1 }
     return dbm >= -60 ? 3 : 2
   }
+
+  /// macOS does not publish its bar thresholds, so the two icons can differ.
+  public var signalHelp: String {
+    guard let dbm = recent.last?.dbm else { return "무선 신호 미확인" }
+    return "무선 신호 −\(abs(dbm)) dBm · 3칸 중 \(signalArcs)칸\n맥의 Wi-Fi 아이콘과 칸 기준이 달라 다르게 보일 수 있어요."
+  }
 }

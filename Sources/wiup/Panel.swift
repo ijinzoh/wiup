@@ -297,8 +297,10 @@ struct Panel: View {
         }
       }
       Spacer(minLength: 0)
-      SignalMark(motion: model.motion, level: m.signalArcs, glow: signalGlow)
-        .padding(.trailing, compact ? 8 : 24).accessibilityHidden(true)
+      SignalMark(
+        motion: model.motion, level: m.signalArcs, glow: signalGlow, help: m.signalHelp
+      )
+      .padding(.trailing, compact ? 8 : 24).accessibilityHidden(true)
     }.padding(.top, 16).frame(minHeight: 164)
   }
 

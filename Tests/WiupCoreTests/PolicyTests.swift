@@ -311,3 +311,15 @@ private final class Fake: Adapter {
   #expect(level(-45, paused: true) == 0)
   #expect(level(-45, active: false) == 0)
 }
+
+@Test func signalHelpShowsTheReadingAndExplainsTheMacIcon() {
+  let now = Date()
+  func help(_ dbm: Int?, paused: Bool = false) -> String {
+    let sample = Sample(time: now, dbm: dbm, local: nil, remote: nil)
+    return Monitor([sample], now: now, paused: paused).signalHelp
+  }
+  #expect(help(-65).hasPrefix("무선 신호 −65 dBm · 3칸 중 2칸\n"))
+  #expect(help(-65).contains("맥의 Wi-Fi 아이콘"))
+  #expect(help(nil) == "무선 신호 미확인")
+  #expect(help(-65, paused: true) == "무선 신호 미확인")
+}

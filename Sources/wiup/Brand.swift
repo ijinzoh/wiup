@@ -94,6 +94,7 @@ struct SignalMark: View {
   let motion: IndicatorMotion
   let level: Int
   let glow: Bool
+  let help: String
   @Environment(\.accessibilityReduceMotion) private var reduced
   var body: some View {
     ZStack {
@@ -105,7 +106,9 @@ struct SignalMark: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("무선 신호")
     .accessibilityValue(level == 0 ? "미확인" : "3칸 중 \(level)칸")
-    .help(level == 0 ? "무선 신호 미확인" : "무선 신호 세기 · 3칸 중 \(level)칸")
+    // The canvas ignores the pointer, so the whole mark answers to it.
+    .contentShape(Rectangle())
+    .help(help)
   }
 }
 
