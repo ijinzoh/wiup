@@ -61,7 +61,7 @@ enum QuickCommand: Equatable {
     menu.addItem(header)
     updateHeader(header)
     menu.addItem(.separator())
-    add(menu, "자세히 보기", "rectangle.3.group", .monitor)
+    add(menu, "모니터 열기", "rectangle.3.group", .monitor)
     add(menu, "자동 관리", "slider.horizontal.3", .settings)
     let more = submenu(menu, "더 보기", "ellipsis.circle")
     add(more, "Wi-Fi 보안", "shield", .security).isEnabled = model.canShowSecurity

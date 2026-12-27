@@ -732,7 +732,7 @@ import WiupCore
       precondition(menu.items.count == 5 && menu.items[1].isSeparatorItem)
       let host = menu.items[0].view as! MenuSummary
       let size = host.frame.size
-      precondition(menu.items[2].title == "자세히 보기" && menu.items[2].view == nil)
+      precondition(menu.items[2].title == "모니터 열기" && menu.items[2].view == nil)
       precondition(menu.items[3].title == "자동 관리" && menu.items[4].submenu != nil)
       let more = menu.items[4].submenu!
       precondition(more.items.last?.title == "wiup 종료")
