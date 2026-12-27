@@ -274,14 +274,14 @@ WAVI 0.2에서 업데이트한다면 기존 앱을 먼저 종료하세요. 기�
 
 평상시 기본 게이트웨이와 1.1.1.1에 ping을 보냅니다. 외부 응답이 없으면 8.8.8.8도 확인합니다. 자동 관측에서 둘 다 응답하지 않으면 1.1.1.1의 443번 포트에 최대 2초 동안 TCP 연결만 시도합니다. 이 TCP 확인은 연결만 맺고 종료합니다. 별도의 공공망 로그인 감지는 위에서 설명한 HTTP 요청을 사용합니다. 그래프에는 실제 ping 응답만 남습니다. **속도 측정**은 사용자가 누를 때만 macOS networkQuality로 약 12초간 업로드와 다운로드를 동시에 수행합니다. 데이터 사용량이 많고 다른 사용자의 속도에 영향을 줄 수 있습니다.
 
-최근 측정값 2,880개와 이벤트 100개, 전환·회복 기록 100개, 마지막 속도, 두 Wi-Fi 이름, 등록한 장소별 이름·식별값·품질 표본 및 자동 전환 설정을 이 Mac의 `~/Library/Application Support/WAVI/history.json`에 저장합니다. Wi-Fi 암호와 위치 좌표는 저장하지 않습니다. **관측 기록 → … → 기록 모두 삭제**는 장소별 품질을 포함한 측정과 이벤트를 지우며 등록한 장소, 설정과 재시도 제한 시각은 보존합니다. 완전히 제거하려면 로그인 시 실행을 끄고 종료 후 앱과 해당 WAVI 데이터 폴더를 지우세요.
+최근 측정값 2,880개와 이벤트 100개, 전환·회복 기록 100개, 마지막 속도, 두 Wi-Fi 이름, 등록한 장소별 이름·식별값·품질 표본 및 자동 전환 설정을 이 Mac의 `~/Library/Application Support/WAVI/history.json`에 저장합니다. Wi-Fi 암호와 위치 좌표는 저장하지 않습니다. 이 파일을 읽지 못하면 원본을 같은 폴더에 `history-unreadable-날짜-시각.json`으로 보관하고 새 기록으로 시작합니다. 보관한 원본은 자동으로 지우지 않으며 **기록 모두 삭제**에도 포함되지 않으니, 필요 없으면 직접 지우세요. **관측 기록 → … → 기록 모두 삭제**는 장소별 품질을 포함한 측정과 이벤트를 지우며 등록한 장소, 설정과 재시도 제한 시각은 보존합니다. 완전히 제거하려면 로그인 시 실행을 끄고 종료 후 앱과 해당 WAVI 데이터 폴더를 지우세요.
 
 ### Development
 
 ```sh
 swift run wiup --check     # one real, read-only sample with no SSID in output
 swift run wiup --preview   # writes example panels and the icon strip in the current directory
-swift run wiup --preview --quick  # checks native menu actions and renders six sample headers
+swift run wiup --preview --quick  # checks native menu actions and renders eight sample headers
 swift run wiup --preview --sizes  # also checks window restoration and renders small and large windows
 ```
 

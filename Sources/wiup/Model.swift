@@ -65,16 +65,23 @@ struct Journal: Codable {
 }
 
 struct Disk {
-  private static let directory = URL.applicationSupportDirectory.appending(path: "WAVI")
-  private static let url = directory.appending(path: "history.json")
-  static func save(_ data: Journal) throws {
-    try FileManager.default.createDirectory(
-      at: directory, withIntermediateDirectories: true,
-      attributes: [.posixPermissions: 0o700])
-    try JSONEncoder().encode(data).write(to: url, options: .atomic)
-  }
+  private static let file = HistoryFile<Journal>(
+    URL.applicationSupportDirectory.appending(path: "WAVI/history.json"))
+  static func save(_ data: Journal) throws { try file.save(data) }
   static func load() -> Journal {
-    (try? JSONDecoder().decode(Journal.self, from: Data(contentsOf: url))) ?? Journal()
+    switch file.load() {
+    case .value(let journal): return journal
+    case .missing: return Journal()
+    case .unreadable(let kept):
+      var journal = Journal()
+      journal.events = [
+        LogEntry(
+          kept == nil
+            ? "이전 기록을 읽거나 보관하지 못해 저장을 멈췄어요"
+            : "이전 기록을 읽지 못해 원본을 따로 보관하고 새로 시작했어요")
+      ]
+      return journal
+    }
   }
 }
 
