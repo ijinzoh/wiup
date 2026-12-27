@@ -95,26 +95,10 @@ struct SignalMark: View {
   let level: Int
   let glow: Bool
   @Environment(\.accessibilityReduceMotion) private var reduced
-  @Environment(\.colorSchemeContrast) private var contrast
   var body: some View {
     ZStack {
       LiveMark(motion: motion).frame(width: 81, height: 81).offset(y: 28)
-      ForEach(1...3, id: \.self) { i in
-        let radius = CGFloat(7 + i * 18)
-        let lit = i <= level
-        let illuminated = glow && lit
-        let plain = lit ? Color.radio : Color.primary.opacity(contrast == .increased ? 0.30 : 0.17)
-        let colors: [Color] =
-          illuminated ? [.signalBlue, .signalCore, .signalBlue] : [plain, plain, plain]
-        Circle().trim(from: 0.625, to: 0.875)
-          .stroke(
-            LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing),
-            style: StrokeStyle(lineWidth: 7, lineCap: .round)
-          )
-          .frame(width: radius * 2, height: radius * 2)
-          .shadow(color: .signalBlue.opacity(illuminated ? 0.85 : 0), radius: 4)
-          .shadow(color: .signalBlue.opacity(illuminated ? 0.48 : 0), radius: 12)
-      }
+      SignalArcs(level: Double(level), glow: glow)
     }
     .frame(width: 130, height: 138)
     .animation(reduced ? nil : .easeOut(duration: 0.18), value: level)
@@ -122,5 +106,58 @@ struct SignalMark: View {
     .accessibilityLabel("무선 신호")
     .accessibilityValue(level == 0 ? "미확인" : "3칸 중 \(level)칸")
     .help(level == 0 ? "무선 신호 미확인" : "무선 신호 세기 · 3칸 중 \(level)칸")
+  }
+}
+
+/// All arcs share one canvas. As separate shape layers, a single arc could appear upside down.
+private struct SignalArcs: View, Animatable {
+  var level: Double
+  let glow: Bool
+  @Environment(\.colorSchemeContrast) private var contrast
+  // Room for the glow, which a canvas would otherwise clip at its edge.
+  private static let bleed: CGFloat = 40
+
+  var animatableData: Double {
+    get { level }
+    set { level = newValue }
+  }
+
+  var body: some View {
+    Canvas { ctx, size in
+      let center = CGPoint(x: size.width / 2, y: size.height / 2)
+      for i in 1...3 {
+        let radius = CGFloat(7 + i * 18)
+        let lit = min(1, max(0, level - Double(i - 1)))
+        var arc = Path()
+        arc.addArc(
+          center: center, radius: radius, startAngle: .degrees(225), endAngle: .degrees(315),
+          clockwise: false)
+        let style = StrokeStyle(lineWidth: 7, lineCap: .round)
+        if lit < 1 {
+          let rest = Color.primary.opacity(contrast == .increased ? 0.30 : 0.17)
+          var unlit = ctx
+          unlit.opacity = 1 - lit
+          unlit.stroke(arc, with: .color(rest), style: style)
+        }
+        guard lit > 0 else { continue }
+        var bright = ctx
+        bright.opacity = lit
+        guard glow else {
+          bright.stroke(arc, with: .color(.radio), style: style)
+          continue
+        }
+        bright.addFilter(.shadow(color: .signalBlue.opacity(0.48), radius: 12))
+        bright.addFilter(.shadow(color: .signalBlue.opacity(0.85), radius: 4))
+        bright.stroke(
+          arc,
+          with: .linearGradient(
+            Gradient(colors: [.signalBlue, .signalCore, .signalBlue]),
+            startPoint: CGPoint(x: center.x - radius, y: center.y),
+            endPoint: CGPoint(x: center.x + radius, y: center.y)),
+          style: style)
+      }
+    }
+    .padding(-Self.bleed)
+    .allowsHitTesting(false)
   }
 }
