@@ -89,6 +89,50 @@ struct SilentRouterTests {
     let arrived = Monitor([arrival], now: now, silentRouter: known.contains("Campus"))
     #expect(arrived.advice == .weakButResponsive && resolve(arrived) == .normal)
   }
+  /// Answers separated by lost connections are not three in a row.
+  @Test func scatteredAnswersWhileMovingKeepTheMemory() {
+    var known = SilentRouters()
+    known.observe("Campus", monitor([(nil, 10), (nil, 10), (nil, 10)]))
+    for _ in 0..<4 {
+      known.observe("Campus", monitor([(26, 14)], dbm: -79))
+      known.observe("Campus", monitor([]))
+    }
+    #expect(known.contains("Campus"))
+  }
+  /// Each access point starts a new session, so the monitor alone never reaches three.
+  @Test func silenceIsLearnedAcrossAccessPoints() {
+    func visit(_ known: inout SilentRouters, _ name: String?, at seconds: Double, remote: Double?) {
+      let time = now.addingTimeInterval(seconds)
+      let s = Sample(time: time, dbm: -73, local: nil, remote: remote)
+      known.observe(name, Monitor([s], now: time))
+    }
+    var known = SilentRouters()
+    visit(&known, "Campus", at: 0, remote: 10)
+    visit(&known, "Campus", at: 30, remote: nil)
+    #expect(!known.contains("Campus"))
+    visit(&known, "Campus", at: 60, remote: 9)
+    #expect(known.contains("Campus"))
+
+    // Another network, a long gap, a lost connection or an answer starts the count again.
+    var other = SilentRouters()
+    visit(&other, "Campus", at: 0, remote: 10)
+    visit(&other, "Campus", at: 30, remote: 10)
+    visit(&other, "Cafe", at: 60, remote: 10)
+    visit(&other, "Campus", at: 90, remote: 10)
+    visit(&other, "Campus", at: 200, remote: 10)
+    visit(&other, "Campus", at: 230, remote: 10)
+    other.observe("Campus", monitor([]))
+    visit(&other, "Campus", at: 260, remote: 10)
+    visit(&other, "Campus", at: 290, remote: 10)
+    other.observe("Campus", monitor([(4, 10)]))
+    visit(&other, "Campus", at: 320, remote: 10)
+    #expect(!other.contains("Campus") && !other.contains("Cafe"))
+
+    // Without any internet reply this is an outage, not a silent gateway.
+    var outage = SilentRouters()
+    for n in 0..<4 { visit(&outage, "Campus", at: Double(n) * 30, remote: nil) }
+    #expect(!outage.contains("Campus"))
+  }
   @Test func manualCheckUsesWhatIsKnown() {
     let manual = Sample(time: now, dbm: -60, local: nil, remote: 10)
     let silent = monitor([(nil, 10), (nil, 10), (nil, 10)])

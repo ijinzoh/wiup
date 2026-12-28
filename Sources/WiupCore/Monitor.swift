@@ -87,19 +87,45 @@ public struct Monitor {
 
 /// Wi-Fi names whose gateway stayed silent, so rejoining or roaming needs no new wait.
 /// Kept in memory only, and forgotten once that gateway answers three checks in a row.
-/// A single answer is common while moving between access points of a managed network.
 public struct SilentRouters {
-  /// Consecutive answers seen from each gateway that is known to be silent.
-  private var answers = [String: Int]()
+  /// Unanswered checks in a row on one network, counted across its access points.
+  private struct Run {
+    let name: String
+    var time: Date
+    var count = 1
+    var online: Bool
+  }
+  private var names = Set<String>()
+  private var run: Run?
   public init() {}
-  public func contains(_ name: String?) -> Bool { name.map { answers[$0] != nil } ?? false }
+  public func contains(_ name: String?) -> Bool { name.map(names.contains) ?? false }
   public mutating func observe(_ name: String?, _ monitor: Monitor) {
-    guard let name, let last = monitor.recent.last else { return }
-    if last.local != nil {
-      guard let count = answers[name] else { return }
-      answers[name] = count < 2 ? count + 1 : nil
-    } else if answers[name] != nil || monitor.routerSilent {
-      answers[name] = 0
+    guard let name, let last = monitor.recent.last else {
+      run = nil
+      return
+    }
+    guard last.local == nil else {
+      run = nil
+      // The monitor holds one unbroken session, so answers scattered over a walk
+      // between access points of a managed network never add up to three.
+      let tail = monitor.recent.suffix(3)
+      if tail.count == 3 && tail.allSatisfy({ $0.local != nil }) { names.remove(name) }
+      return
+    }
+    // A new access point starts a new session. Without this count, moving around
+    // a managed network would put off the third check again and again.
+    if var current = run, current.name == name,
+      (0...90).contains(last.time.timeIntervalSince(current.time))
+    {
+      if last.time > current.time { current.count += 1 }
+      current.time = last.time
+      current.online = current.online || last.remote != nil
+      run = current
+    } else {
+      run = Run(name: name, time: last.time, online: last.remote != nil)
+    }
+    if monitor.routerSilent || run.map({ $0.count >= 3 && $0.online }) == true {
+      names.insert(name)
     }
   }
 }
