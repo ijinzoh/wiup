@@ -36,7 +36,7 @@ A macOS menu bar agent that checks Wi-Fi, tries recovery under rules you choose,
 macOS 14 이상과 Swift 6 도구 모음(Xcode 16 이상에 포함)이 필요합니다. 공증된 설치 파일은 제공하지 않으므로 소스에서 빌드하세요.
 
 ```sh
-git clone https://github.com/zohijin-k/wiup.git
+git clone https://github.com/ijinzoh/wiup.git
 cd wiup
 bash scripts/build.sh
 open dist/wiup.app
@@ -129,7 +129,7 @@ swift test                 # 가상의 네트워크로 실행하며 실제 Wi-Fi
 swift run wiup --check     # Wi-Fi 이름 없이 실제 상태를 한 번 측정합니다
 ```
 
-판단 규칙은 [Sources/WiupCore](Sources/WiupCore), 화면과 macOS 연동은 [Sources/wiup](Sources/wiup)에 있습니다. 빌드, 테스트, 릴리스 방법과 변경 이유는 [개발 문서](docs/development.md), 기여 방법은 [CONTRIBUTING.md](CONTRIBUTING.md), 버전별 변경 사항은 [릴리스](https://github.com/zohijin-k/wiup/releases)를 확인하세요.
+판단 규칙은 [Sources/WiupCore](Sources/WiupCore), 화면과 macOS 연동은 [Sources/wiup](Sources/wiup)에 있습니다. 빌드, 테스트, 릴리스 방법과 변경 이유는 [개발 문서](docs/development.md), 기여 방법은 [CONTRIBUTING.md](CONTRIBUTING.md), 버전별 변경 사항은 [릴리스](https://github.com/ijinzoh/wiup/releases)를 확인하세요.
 
 ## 라이선스
 
