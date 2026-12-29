@@ -9,7 +9,7 @@
 macOS 14 이상과 Swift 6 도구 모음(Xcode 16 이상)이 필요합니다. 외부 패키지는 쓰지 않습니다.
 
 ```sh
-git clone https://github.com/zohijin-k/wiup.git
+git clone https://github.com/ijinzoh/wiup.git
 cd wiup
 swift test
 bash scripts/build.sh
