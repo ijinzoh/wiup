@@ -242,7 +242,7 @@ private final class Fake: Adapter {
   #expect(Indicator.resolve(down, paused: false, repairing: false, remedy: .upstream) == .degraded)
   #expect(Indicator.resolve(down, paused: false, repairing: true) == .repairing)
   #expect(Indicator.resolve(healthy, paused: true, repairing: false) == .inactive)
-  #expect(Indicator.resolve(missing, paused: false, repairing: false) == .inactive)
+  #expect(Indicator.resolve(missing, paused: false, repairing: false) == .checking)
   #expect(Indicator.resolve(Monitor([]), paused: false, repairing: false) == .inactive)
 }
 @Test func previewAndRejectedSwitchNeverAnimate() {

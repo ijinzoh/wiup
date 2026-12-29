@@ -9,6 +9,7 @@ enum WiupSymbol {
     case .normal: return NSColor(srgbRed: 52 / 255, green: 201 / 255, blue: 127 / 255, alpha: 1)
     case .degraded: return NSColor(srgbRed: 1, green: 73 / 255, blue: 89 / 255, alpha: 1)
     case .repairing: return NSColor(srgbRed: 1, green: 182 / 255, blue: 36 / 255, alpha: 1)
+    case .checking: return NSColor(srgbRed: 46 / 255, green: 140 / 255, blue: 1, alpha: 1)
     case .inactive: return NSColor(srgbRed: 0.46, green: 0.50, blue: 0.56, alpha: 1)
     }
   }

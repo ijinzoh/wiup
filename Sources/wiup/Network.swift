@@ -47,6 +47,12 @@ struct Snapshot {
   // nil means no probe. An attempted but inconclusive probe is .unknown.
   var portal: PortalEvidence?
   var key: ReconnectGrant? { ReconnectGrant(name: link.name, accessPoint: accessPoint) }
+  /// A measurement that spans two associations belongs to neither.
+  static func discarded() -> Snapshot {
+    Snapshot(
+      link: Link(nil, Sample(dbm: nil, local: nil, remote: nil, active: false)), band: "Wi-Fi",
+      channel: 0)
+  }
 }
 
 enum ComparisonState: Equatable {
@@ -165,9 +171,7 @@ struct MacAdapter: Adapter {
     if current() != name || accessPoint != adapter?.bssid()?.lowercased()
       || initialSecurity != adapter?.security() || (quality != nil && gateway(device) != router)
     {
-      return Snapshot(
-        link: Link(nil, Sample(dbm: nil, local: nil, remote: nil, active: false)), band: "Wi-Fi",
-        channel: 0)
+      return .discarded()
     }
     let security: WiFiSecurity? =
       dbm == nil && name == nil ? nil : initialSecurity.map(Self.mode) ?? .unknown

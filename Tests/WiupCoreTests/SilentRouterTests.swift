@@ -20,7 +20,7 @@ struct SilentRouterTests {
 
   @Test func workingInternetTurnsNormalAfterThreeChecks() {
     let early = monitor([(nil, 10), (nil, 10)])
-    #expect(early.advice == .missingRouter && resolve(early) == .inactive)
+    #expect(early.advice == .missingRouter && resolve(early) == .checking)
     let silent = monitor([(nil, 10), (nil, 10), (nil, 10)])
     #expect(silent.routerSilent && silent.advice == .stable && resolve(silent) == .normal)
     #expect(silent.lamp(.router) == .unknown)
@@ -30,7 +30,7 @@ struct SilentRouterTests {
   }
   @Test func routerThatAnsweredRecentlyIsNotSilent() {
     let m = monitor([(nil, 10), (4, 10), (nil, 10)])
-    #expect(!m.routerSilent && m.advice == .missingRouter && resolve(m) == .inactive)
+    #expect(!m.routerSilent && m.advice == .missingRouter && resolve(m) == .checking)
     #expect(!monitor([(nil, 10), (nil, 10), (4, 10)]).routerSilent)
   }
   @Test func realProblemsStillShow() {
@@ -57,7 +57,7 @@ struct SilentRouterTests {
     let rejoined = Monitor([first], now: now, silentRouter: known.contains("Campus"))
     #expect(rejoined.advice == .stable && resolve(rejoined) == .normal)
     let elsewhere = Monitor([first], now: now, silentRouter: known.contains("Home"))
-    #expect(elsewhere.advice == .missingRouter && resolve(elsewhere) == .inactive)
+    #expect(elsewhere.advice == .missingRouter && resolve(elsewhere) == .checking)
 
     known.observe("Campus", monitor([]))
     #expect(known.contains("Campus"))
@@ -137,7 +137,7 @@ struct SilentRouterTests {
     let manual = Sample(time: now, dbm: -60, local: nil, remote: 10)
     let silent = monitor([(nil, 10), (nil, 10), (nil, 10)])
     #expect(QuickStatus(silent, manual: manual).indicator == .normal)
-    #expect(QuickStatus(monitor([(4, 10)]), manual: manual).indicator == .inactive)
+    #expect(QuickStatus(monitor([(4, 10)]), manual: manual).indicator == .checking)
   }
   @Test func transferDelayIsFoundOnlyWhenSilenceIsKnown() {
     func run(silent: Bool) -> Experience.Finding? {

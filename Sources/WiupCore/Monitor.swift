@@ -74,6 +74,11 @@ public struct Monitor {
       || (tail.count == 3 && tail.allSatisfy { $0.local == nil }
         && tail.contains { $0.remote != nil })
   }
+  /// The internet answers, and the next checks will tell whether the gateway is silent.
+  public var confirmingRouter: Bool {
+    guard let last = recent.last else { return false }
+    return last.local == nil && last.remote != nil && !routerSilent
+  }
   /// Every reading is known, apart from a gateway that never answers.
   public var measured: Bool {
     Zone.allCases.allSatisfy { lamp($0) != .unknown || ($0 == .router && routerSilent) }

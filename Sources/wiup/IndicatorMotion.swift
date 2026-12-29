@@ -39,7 +39,7 @@ import WiupCore
     let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     y = state.y(elapsed: time, from: from, reduceMotion: reduced)
     onFrame?()
-    if reduced || (state != .repairing && time >= 0.36) {
+    if reduced || (!state.moves && time >= 0.36) {
       timer?.invalidate()
       timer = nil
     }

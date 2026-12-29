@@ -29,7 +29,8 @@ enum QuickCommand: Equatable {
   private var status: QuickStatus {
     QuickStatus(
       model.monitor, paused: model.paused, repairing: model.repairing,
-      manual: manual, checking: checking || (model.sample == nil && !model.busy.isEmpty),
+      manual: manual,
+      checking: checking || model.confirming || (model.sample == nil && !model.busy.isEmpty),
       remedy: model.remedy, tcpReached: model.tcpReached, slowdown: model.slowdown,
       personalTitle: model.personalTitle, experience: model.experienceFinding,
       watch: model.earlySignal)
@@ -161,7 +162,8 @@ enum QuickCommand: Equatable {
     let suffix =
       (normal ? model.protection.map { "  ·  " + $0.caption } : nil)
       ?? (name.flatMap { $0.isEmpty ? nil : "  ·  " + $0 } ?? "")
-    let securityStatus = manual == nil && !checking ? model.securityStatus : nil
+    let securityStatus =
+      manual == nil && !checking && !model.confirming ? model.securityStatus : nil
     row.title = securityStatus ?? (state.title + suffix)
     let header = MenuSummary(title: row.title, state: state, showHint: !normal)
     header.button?.target = self

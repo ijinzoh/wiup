@@ -24,7 +24,7 @@ open dist/wiup.app
 | `swift run wiup --check` | 신호와 응답을 한 번 측정 (Wi-Fi 이름은 출력하지 않음) | 없음 |
 | `swift run wiup --check-quality` | ping 5회와 DNS 조회 | 없음 |
 | `swift run wiup --check-router` | 집 공유기의 상태 조회 가능 여부 확인 | 없음 |
-| `swift run wiup --preview --quick` | 메뉴 8개 상황을 검증하고 PNG로 저장 | 없음 |
+| `swift run wiup --preview --quick` | 메뉴 9개 상황을 검증하고 PNG로 저장 | 없음 |
 | `swift run wiup --preview` | 모든 화면을 예시 데이터로 저장 | 없음 |
 | `bash scripts/build.sh` | 릴리스 빌드 후 `dist/wiup.app` 생성 | 없음 |
 | `bash scripts/build.sh --check-signature` | 설치하지 않고 빌드와 서명만 확인 | 없음 |

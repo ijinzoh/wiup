@@ -93,6 +93,8 @@ struct Disk {
   @Published var notice = ""
   @Published var diskError = false
   @Published var switching = false
+  // Measuring again after an empty reading, or for the first time since waking or launching.
+  @Published var rechecking = false
   @Published private(set) var repairing = false
   @Published private(set) var reconnecting = false
   @Published var reconnectRequest: ReconnectGrant?
@@ -142,8 +144,10 @@ struct Disk {
   }
   var tcpReached: Bool { log.assistance?.tcpReached == true && monitor.advice == .offline }
   var indicator: Indicator {
-    Indicator.resolve(monitor, paused: paused, repairing: repairing, remedy: remedy)
+    Indicator.resolve(
+      monitor, paused: paused, repairing: repairing, checking: rechecking, remedy: remedy)
   }
+  var confirming: Bool { rechecking && indicator == .checking }
   private var macTrend = MacTrafficTrend()
   var slowdown: Slowdown? {
     guard !paused, !repairing, remedy == nil, !tcpReached, !probeAgain,
@@ -248,6 +252,7 @@ struct Disk {
     if reconnecting { return "같은 Wi-Fi 재연결 중" }
     if repairing { return "연결 전환 중" }
     if let remedy { return remedy.title }
+    if confirming { return "다시 확인 중" }
     if tcpReached { return "외부 연결 확인됨" }
     if monitor.advice == .offline { return "연결을 다시 확인하고 있어요" }
     if let securityStatus { return securityStatus }
@@ -259,6 +264,7 @@ struct Disk {
     if reconnecting { return "이 Mac에서 연결을 다시 확인하고 있어요." }
     if repairing { return "Wi-Fi 연결과 인터넷 응답을 확인하고 있어요." }
     if let remedy { return remedy.instruction }
+    if confirming { return "Wi-Fi 연결을 다시 확인하고 있어요. 잠시만 기다려 주세요." }
     if monitor.recent.isEmpty && sample == nil { return "Wi-Fi 연결을 확인하고 있어요." }
     if tcpReached { return "응답 시간은 측정하지 못했지만 외부 연결은 돼요." }
     if monitor.advice == .offline { return "wiup이 다시 확인할게요. 지금은 할 일이 없어요." }
@@ -286,7 +292,7 @@ struct Disk {
   var menuTitle: String {
     if securityStatus == nil && earlySignal == nil && experienceFinding == nil
       && personalTitle == nil && !paused
-      && !repairing && remedy == nil
+      && !repairing && !confirming && remedy == nil
       && monitor.advice == .weakButResponsive
     {
       return "연결 정상 · 신호 약함"
@@ -647,6 +653,8 @@ struct Disk {
   }
   func start() {
     linkAtStartup = log.home == nil && CommandLine.arguments.contains("--link-home-router")
+    rechecking = true
+    redraw?()
     sampleNow(scheduled: true)
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(woke), name: NSWorkspace.didWakeNotification, object: nil)
@@ -689,6 +697,7 @@ struct Disk {
     resetTravel()
     showingSecurity = false
     paused.toggle()
+    rechecking = !paused
     policy = Policy()
     notice = ""
     if paused {
@@ -901,6 +910,7 @@ struct Disk {
     Alerts.shared.clear()
     comparison = nil
     policy = Policy()
+    rechecking = !paused
     redraw?()
     sampleNow(scheduled: true)
   }
@@ -916,25 +926,36 @@ struct Disk {
     let verifyPortal = scheduled && portalEnabled && !needsAccess
     let repeated = probeAgain
     let book = places
+    let expected = rechecking || latest?.link.sample.active == true
     let includeHome = scheduled && !needsAccess && (home != nil || pairing)
     queue.async { [adapter] in
-      var reading = adapter.measure(confirmOutage: scheduled)
-      if scheduled, rules.mode == .automatic, reading.link.name == rules.source,
-        QualityPair.wirelessDelay(reading.link.sample)
-      {
-        reading.audioIdle = AudioActivity.idle()
-      }
-      if verifyPortal, reading.link.sample.active, reading.wired == false, let key = reading.key,
-        repeated || reading.link.sample.remote == nil || (key != previousKey && !reading.personal)
-      {
-        reading.portal = PortalProbe.check()
-        if adapter.currentKey() != key || adapter.currentSecurity() != reading.security {
-          reading = Snapshot(
-            link: Link(nil, Sample(dbm: nil, local: nil, remote: nil, active: false)),
-            band: "Wi-Fi", channel: 0)
+      let snapshot: Snapshot = Recheck.measure(
+        expected: expected, connected: { $0.link.sample.active },
+        wait: {
+          DispatchQueue.main.async {
+            guard self.travelGeneration == session, !self.paused else { return }
+            self.rechecking = true
+            self.redraw?()
+          }
+          Thread.sleep(forTimeInterval: Recheck.delay)
         }
+      ) { () -> Snapshot in
+        var reading = adapter.measure(confirmOutage: scheduled)
+        if scheduled, rules.mode == .automatic, reading.link.name == rules.source,
+          QualityPair.wirelessDelay(reading.link.sample)
+        {
+          reading.audioIdle = AudioActivity.idle()
+        }
+        if verifyPortal, reading.link.sample.active, reading.wired == false, let key = reading.key,
+          repeated || reading.link.sample.remote == nil || (key != previousKey && !reading.personal)
+        {
+          reading.portal = PortalProbe.check()
+          if adapter.currentKey() != key || adapter.currentSecurity() != reading.security {
+            return .discarded()
+          }
+        }
+        return reading
       }
-      let snapshot = reading
       let name = snapshot.link.name
       let result: Result<HomeClient.Report, Error>? = {
         guard includeHome, snapshot.link.sample.active, let name,
@@ -966,6 +987,7 @@ struct Disk {
   }
   private func accept(_ snapshot: Snapshot, scheduled: Bool, afterSwitch: Outcome? = nil) {
     busy = ""
+    rechecking = false
     cancelNameRead()
     if latest?.accessPoint != snapshot.accessPoint || latest?.channel != snapshot.channel
       || latest?.band != snapshot.band || latest?.link.name != snapshot.link.name
@@ -991,6 +1013,7 @@ struct Disk {
       let remote = s.remote.map { "\(Int($0.rounded())) ms" } ?? "미확인"
       let result = Monitor([s], now: s.time, silentRouter: monitor.routerSilent).advice
       notice = "방금 확인 · \(result.title) · 공유기 \(local) · 인터넷 \(remote)"
+      redraw?()
       return
     }
     notice = ""

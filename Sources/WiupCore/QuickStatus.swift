@@ -25,7 +25,7 @@ public struct QuickStatus: Equatable {
     } else if let remedy, remedy.isSecurity {
       self.init(remedy.title, remedy.hint, .degraded, .resolve(.wifi))
     } else if checking {
-      self.init("다시 확인 중", "잠시만 기다려 주세요.", .inactive)
+      self.init("다시 확인 중", "잠시만 기다려 주세요.", .checking)
     } else if let manual {
       let result = Monitor([manual], now: manual.time, silentRouter: monitor.routerSilent)
       switch result.advice {
@@ -36,7 +36,8 @@ public struct QuickStatus: Equatable {
       case .internetSlow, .routerSlow:
         self.init("아직 느려요", "다른 Wi-Fi의 신호를 비교해 보세요.", .degraded, .compare)
       default:
-        self.init(result.statusTitle, result.nextStep, .inactive)
+        self.init(
+          result.statusTitle, result.nextStep, result.confirmingRouter ? .checking : .inactive)
       }
     } else if let remedy {
       self.init(remedy.title, remedy.hint, .degraded, .resolve(remedy.destination))
@@ -65,7 +66,7 @@ public struct QuickStatus: Equatable {
       case .waiting:
         self.init("연결 확인 대기", "Wi-Fi에 연결하면 확인할게요.", .inactive)
       case .missingRouter, .missingSignal:
-        self.init(monitor.statusTitle, monitor.nextStep, .inactive, .check)
+        self.init(monitor.statusTitle, monitor.nextStep, scheduled, .check)
       }
     }
   }

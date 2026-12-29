@@ -706,6 +706,7 @@ import WiupCore
   private static func drawQuickPanels() {
     let scenarios = [
       "normal", "weak", "slow", "offline", "paused", "light", "missingRouter", "silentRouter",
+      "checking",
     ]
     for scenario in scenarios {
       var journal = Journal()
@@ -722,6 +723,7 @@ import WiupCore
       journal.assistance = assistance
       let model = Model(initial: journal)
       model.paused = scenario == "paused"
+      model.rechecking = scenario == "checking"
       model.latest = Snapshot(
         link: Link("Home 5G", journal.samples.last!), band: "5 GHz", channel: 149)
       let theme: WindowTheme = scenario == "light" ? .light : .dark
@@ -752,6 +754,10 @@ import WiupCore
       }
       if scenario == "silentRouter" {
         precondition(menu.items[0].title == "연결 정상  ·  Home 5G" && host.button == nil)
+      }
+      if scenario == "checking" {
+        precondition(menu.items[0].title == "다시 확인 중" && host.button == nil)
+        precondition(model.indicator == .checking && model.menuTitle == "다시 확인 중")
       }
       if scenario == "weak" { precondition(host.button == nil) }
       if scenario == "paused" { precondition(host.button?.title == "관측 재개") }
@@ -889,7 +895,7 @@ import WiupCore
 
   private static func drawStrip() {
     let bitmap = NSBitmapImageRep(
-      bitmapDataPlanes: nil, pixelsWide: 384, pixelsHigh: 144, bitsPerSample: 8, samplesPerPixel: 4,
+      bitmapDataPlanes: nil, pixelsWide: 480, pixelsHigh: 144, bitsPerSample: 8, samplesPerPixel: 4,
       hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
@@ -898,7 +904,7 @@ import WiupCore
     {
       let y = CGFloat(index * 36)
       bg.setFill()
-      NSRect(x: 0, y: y, width: 192, height: 36).fill()
+      NSRect(x: 0, y: y, width: 240, height: 36).fill()
       for (k, state) in Indicator.allCases.enumerated() {
         let icon = WiupSymbol.image(state, ink: index == 0 ? .white : .black)
         icon.draw(in: NSRect(x: CGFloat(15 + k * 48), y: y + 9, width: 18, height: 18))

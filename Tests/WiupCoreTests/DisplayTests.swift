@@ -131,5 +131,5 @@ private func read(_ index: Int, _ ms: Double?, _ dbm: Int? = -74, active: Bool =
   #expect(series([0, 30, 60]).alert == .routerSlow)
   #expect(series([0, 30, 121]).alert == nil)
   let weakUnknown = Monitor([Sample(dbm: -80, local: nil, remote: 10)])
-  #expect(Indicator.resolve(weakUnknown, paused: false, repairing: false) == .inactive)
+  #expect(Indicator.resolve(weakUnknown, paused: false, repairing: false) == .checking)
 }
