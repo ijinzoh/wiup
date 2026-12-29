@@ -11,17 +11,28 @@ public enum Recheck {
 
   /// Pass `expected` when a connection was seen last time, or after waking or launching.
   /// A Mac that stays offline is measured once per check, as before.
+  /// A cancelled check returns early. Its reading must not be used.
   public static func measure<Reading>(
     expected: Bool, connected: (Reading) -> Bool,
     clock: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
-    wait: () -> Void, read: () -> Reading
+    cancelled: () -> Bool = { false }, wait: (Reading) -> Void, read: () -> Reading
   ) -> Reading {
     let start = clock()
     var reading = read()
-    while expected, !connected(reading), clock() - start < limit {
-      wait()
+    while expected, !connected(reading), !cancelled(), clock() - start < limit {
+      wait(reading)
+      if cancelled() { break }
       reading = read()
     }
     return reading
   }
+}
+
+/// Ends a check that began before the Mac slept, so waking starts a new one at once.
+public final class CheckToken: @unchecked Sendable {
+  private let lock = NSLock()
+  private var ended = false
+  public init() {}
+  public var cancelled: Bool { lock.withLock { ended } }
+  public func cancel() { lock.withLock { ended = true } }
 }

@@ -44,6 +44,8 @@ struct Snapshot {
   var macBytes: ByteCount?
   var burst: BurstLoad?
   var audioIdle = false
+  // The access point or network changed while measuring.
+  var interrupted = false
   // nil means no probe. An attempted but inconclusive probe is .unknown.
   var portal: PortalEvidence?
   var key: ReconnectGrant? { ReconnectGrant(name: link.name, accessPoint: accessPoint) }
@@ -51,7 +53,7 @@ struct Snapshot {
   static func discarded() -> Snapshot {
     Snapshot(
       link: Link(nil, Sample(dbm: nil, local: nil, remote: nil, active: false)), band: "Wi-Fi",
-      channel: 0)
+      channel: 0, interrupted: true)
   }
 }
 
@@ -148,6 +150,11 @@ struct MacAdapter: Adapter {
     case .band6GHz: band = "6 GHz"
     default: band = "Wi-Fi"
     }
+    // Neither identity nor negotiated mode can be borrowed from the other end of the probe.
+    func unchanged() -> Bool {
+      current() == name && accessPoint == adapter?.bssid()?.lowercased()
+        && initialSecurity == adapter?.security()
+    }
     let device = adapter?.interfaceName ?? ""
     let router = gateway(device)
     var local: Double?
@@ -156,6 +163,8 @@ struct MacAdapter: Adapter {
       local = ping(router, from: device)
       remote = ping("1.1.1.1", from: device) ?? ping("8.8.8.8", from: device)
     }
+    // Do not finish the longer probes for a measurement that will be discarded.
+    if router != nil && !unchanged() { return .discarded() }
     let reached = confirmOutage && router != nil && remote == nil && tcpReachable()
     let probing = confirmOutage && router != nil
     let before = probing ? HomeClient.macCount(device) : nil
@@ -166,11 +175,8 @@ struct MacAdapter: Adapter {
     let after = probing ? HomeClient.macCount(device) : nil
     let burst = BurstLoad(
       before: before, after: after, seconds: ProcessInfo.processInfo.systemUptime - start)
-    // Discard a measurement spanning two associations. Neither identity nor
-    // negotiated mode can be borrowed from the other end of the probe.
-    if current() != name || accessPoint != adapter?.bssid()?.lowercased()
-      || initialSecurity != adapter?.security() || (quality != nil && gateway(device) != router)
-    {
+    // Discard a measurement spanning two associations.
+    if !unchanged() || (quality != nil && gateway(device) != router) {
       return .discarded()
     }
     let security: WiFiSecurity? =

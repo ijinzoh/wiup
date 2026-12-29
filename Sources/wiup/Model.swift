@@ -324,6 +324,7 @@ struct Disk {
   private var portalCheck = PortalCheck()
   private var lastScheduledKey: ReconnectGrant?
   private var travelGeneration = 0
+  private var check = CheckToken()
   private var probeAgain = false
   var places: PlaceBook { log.places ?? PlaceBook() }
   var currentKey: ReconnectGrant? { ssid == nil || sample?.active != true ? nil : latest?.key }
@@ -425,6 +426,8 @@ struct Disk {
   private func resetTravel() {
     securityNotice = SecurityNotice()
     travelGeneration += 1
+    check.cancel()
+    check = CheckToken()
     backupPolicy = BackupPolicy()
     portalCheck = PortalCheck()
     probeAgain = false
@@ -922,6 +925,7 @@ struct Disk {
     let pairing = linkAtStartup
     let generation = homeGeneration
     let session = travelGeneration
+    let check = check
     let previousKey = lastScheduledKey
     let verifyPortal = scheduled && portalEnabled && !needsAccess
     let repeated = probeAgain
@@ -931,13 +935,15 @@ struct Disk {
     queue.async { [adapter] in
       let snapshot: Snapshot = Recheck.measure(
         expected: expected, connected: { $0.link.sample.active },
-        wait: {
+        cancelled: { check.cancelled },
+        wait: { last in
           DispatchQueue.main.async {
             guard self.travelGeneration == session, !self.paused else { return }
             self.rechecking = true
             self.redraw?()
           }
-          Thread.sleep(forTimeInterval: Recheck.delay)
+          // After roaming, the new access point is already in place.
+          if !last.interrupted { Thread.sleep(forTimeInterval: Recheck.delay) }
         }
       ) { () -> Snapshot in
         var reading = adapter.measure(confirmOutage: scheduled)

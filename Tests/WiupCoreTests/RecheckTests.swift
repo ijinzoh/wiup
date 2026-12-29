@@ -11,7 +11,7 @@ struct RecheckTests {
     var time = 0.0
     var reads = 0
     let result = Recheck.measure(
-      expected: expected, connected: { $0 }, clock: { time }, wait: { time += Recheck.delay },
+      expected: expected, connected: { $0 }, clock: { time }, wait: { _ in time += Recheck.delay },
       read: {
         reads += 1
         let connected = joined.map { time >= $0 } ?? false
@@ -31,6 +31,26 @@ struct RecheckTests {
     // Attempts cut short by roaming take several seconds each.
     let slow = run(joined: nil, cost: 5)
     #expect(!slow.result && slow.time < 27)
+  }
+  /// Recorded after opening the Mac: a check that began before sleep kept running for 13 seconds,
+  /// and its result was then thrown away.
+  @Test func cancelledCheckEndsWithoutAnotherAttempt() {
+    func reads(cancelWhileReading: Bool) -> Int {
+      let token = CheckToken()
+      var reads = 0
+      _ = Recheck.measure(
+        expected: true, connected: { $0 }, clock: { 0 }, cancelled: { token.cancelled },
+        wait: { _ in token.cancel() },
+        read: {
+          reads += 1
+          if cancelWhileReading { token.cancel() }
+          return false
+        })
+      return reads
+    }
+    #expect(reads(cancelWhileReading: true) == 1)
+    #expect(reads(cancelWhileReading: false) == 1)
+    #expect(!CheckToken().cancelled)
   }
   @Test func ordinaryChecksAreNotRepeated() {
     #expect(run(joined: 0) == (true, 1, 0))
